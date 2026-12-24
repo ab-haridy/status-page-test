@@ -11,6 +11,7 @@ import path from "node:path";
 import { api } from "../issues/github.mjs";
 import { parse } from "../issues/parse.mjs";
 import { buildModel } from "./model.mjs";
+import { encrypt, lockedPage, MIN_LENGTH } from "./protect.mjs";
 import { render } from "./render.mjs";
 
 const args = process.argv.slice(2);
@@ -82,10 +83,21 @@ const builtAt = new Date().toLocaleString("ar-SA-u-nu-latn", {
   minute: "2-digit",
   timeZoneName: "short",
 });
-mkdirSync(path.dirname(out), { recursive: true });
-writeFileSync(out, render(model, { builtAt, source }));
+let html = render(model, { builtAt, source });
 
-console.log(`بُنيت صفحة الحالة: ${out}`);
+// STATUS_PASSWORD set: the page is encrypted and opens only with that password.
+const password = process.env.STATUS_PASSWORD;
+if (password) {
+  if ([...password].length < MIN_LENGTH) {
+    fail(`STATUS_PASSWORD قصير: ${MIN_LENGTH} حرفًا على الأقل، لأن الصفحة المشفرة منشورة لكل أحد.`);
+  }
+  html = lockedPage(await encrypt(html, password));
+}
+
+mkdirSync(path.dirname(out), { recursive: true });
+writeFileSync(out, html);
+
+console.log(`بُنيت صفحة الحالة${password ? "، محمية برمز" : ""}: ${out}`);
 console.log(
   `  المنجز ${model.estimateDone} من ${model.estimateTotal} ساعة (${model.percent}%) · منتهية ${model.count.done} · جارية ${model.count.progress} · متوقفة ${model.count.blocked} · جاهزة ${model.count.ready} · تنتظر ${model.count.waiting}`,
 );

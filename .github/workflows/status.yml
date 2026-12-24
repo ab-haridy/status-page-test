@@ -4,6 +4,11 @@
 # To turn it on: Settings → Pages → Source: "GitHub Actions".
 # Note: Pages for a private repository needs a paid GitHub plan, and the
 # published page is public. Without Pages, build the page locally instead.
+#
+# To lock the page with a password: Settings → Secrets and variables → Actions →
+# New repository secret, named STATUS_PASSWORD (12 characters or more). The page
+# is then encrypted and opens only with that password. In a public repository
+# the tasks and issues themselves stay readable on GitHub.
 name: صفحة المتابعة
 
 on:
@@ -47,6 +52,7 @@ jobs:
         run: node scripts/status/index.mjs --out _site/index.html
         env:
           GH_TOKEN: ${{ github.token }}
+          STATUS_PASSWORD: ${{ secrets.STATUS_PASSWORD }}
       - if: steps.tasks.outputs.found == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
