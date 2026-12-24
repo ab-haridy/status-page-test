@@ -73,7 +73,15 @@ if (!offline && repo && parsed.tasks.some((t) => t.issue)) {
 }
 
 const model = buildModel({ title, groups: parsed.groups, tasks: parsed.tasks }, issues, repo);
-const builtAt = new Date().toLocaleString("ar-SA-u-nu-latn", { dateStyle: "long", timeStyle: "short" });
+// With the time zone: on GitHub Actions the clock is UTC.
+const builtAt = new Date().toLocaleString("ar-SA-u-nu-latn", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(out, render(model, { builtAt, source }));
 
