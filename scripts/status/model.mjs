@@ -8,13 +8,14 @@ export const STATES = {
   ready: "جاهزة للبدء",
   waiting: "تنتظر غيرها",
 };
+export const STATE_ORDER = ["done", "progress", "blocked", "ready", "waiting"];
 
 const hours = (value) => {
   const m = String(value ?? "").match(/^(\d+(?:\.\d+)?)h$/);
   return m ? Number(m[1]) : null;
 };
 
-// issues: Map of issue number -> { state: "open" | "closed", url }
+// issues: Map of issue number -> { state: "open" | "closed", url, closedAt }
 export function buildModel({ title, groups, tasks }, issues = new Map(), repo = null) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const issueUrl = (n) => issues.get(n)?.url ?? (repo && n ? `https://github.com/${repo}/issues/${n}` : null);
@@ -29,6 +30,7 @@ export function buildModel({ title, groups, tasks }, issues = new Map(), repo = 
     else if (t.mark === "~") state = "progress";
     else if (waitingOn.length) state = "waiting";
     else state = "ready";
+    const closedAt = issues.get(t.issue)?.closedAt;
     return {
       id: t.id,
       title: t.title,
@@ -36,24 +38,37 @@ export function buildModel({ title, groups, tasks }, issues = new Map(), repo = 
       who: t.who,
       state,
       estimate: hours(t.estimate),
-      actual: hours(t.fields?.actual),
       issue: t.issue,
       url: issueUrl(t.issue),
+      closedAt: state === "done" && closedAt ? closedAt : null,
       waitingOn,
+      // Open tasks that wait directly on this one: finishing it moves them forward.
+      // A finished task has nothing left to unblock.
+      unblocks: state === "done" ? [] : tasks.filter((o) => o.depends.includes(t.id) && !isDone(o)).map((o) => o.id),
       blocked: t.blocked ?? null,
     };
   });
 
-  const sum = (list, key) => list.reduce((s, i) => s + (i[key] ?? 0), 0);
+  const sum = (list) => list.reduce((s, i) => s + (i.estimate ?? 0), 0);
+  const byState = (list) => Object.fromEntries(STATE_ORDER.map((s) => [s, sum(list.filter((i) => i.state === s))]));
   const done = items.filter((i) => i.state === "done");
-  const estimateTotal = sum(items, "estimate");
-  const estimateDone = sum(done, "estimate");
+  const estimateTotal = sum(items);
+  const estimateDone = sum(done);
 
-  // Correction factor (docs/estimate.md): agent tasks that are done and have an actual time.
-  const measured = done.filter((i) => i.who === "agent" && i.actual !== null && i.estimate);
-  const factor = measured.length ? sum(measured, "actual") / sum(measured, "estimate") : null;
+  // Where to start: ready tasks first, the ones that free the most work on top.
+  // With none ready, the open tasks others are waiting for.
+  const rank = (a, b) => b.unblocks.length - a.unblocks.length || a.id.localeCompare(b.id, "en", { numeric: true });
+  const ready = items.filter((i) => i.state === "ready").sort(rank);
+  const holding = items
+    .filter((i) => (i.state === "progress" || i.state === "blocked") && i.unblocks.length)
+    .sort(rank);
 
-  const count = Object.fromEntries(Object.keys(STATES).map((s) => [s, items.filter((i) => i.state === s).length]));
+  // Hours done over time, from the dates GitHub closed each issue.
+  let total = 0;
+  const timeline = done
+    .filter((i) => i.closedAt)
+    .sort((a, b) => a.closedAt.localeCompare(b.closedAt))
+    .map((i) => ({ at: i.closedAt, id: i.id, title: i.title, hours: (total += i.estimate ?? 0) }));
 
   return {
     title,
@@ -66,16 +81,20 @@ export function buildModel({ title, groups, tasks }, issues = new Map(), repo = 
         issue: g.issue,
         url: issueUrl(g.issue),
         items: own,
-        estimate: sum(own, "estimate"),
-        estimateDone: sum(own.filter((i) => i.state === "done"), "estimate"),
+        estimate: sum(own),
+        estimateDone: sum(own.filter((i) => i.state === "done")),
+        hours: byState(own),
       };
     }),
-    count,
+    count: Object.fromEntries(STATE_ORDER.map((s) => [s, items.filter((i) => i.state === s).length])),
     total: items.length,
     estimateTotal,
     estimateDone,
+    hoursRemaining: estimateTotal - estimateDone,
     percent: estimateTotal ? Math.round((estimateDone / estimateTotal) * 100) : 0,
-    measured,
-    factor,
+    next: ready.length ? { kind: "ready", items: ready } : { kind: "holding", items: holding },
+    timeline,
+    // Done tasks with no close date (marked [x] without an issue) are not on the timeline.
+    untimed: done.length - timeline.length,
   };
 }

@@ -61,7 +61,7 @@ if (!offline && repo && parsed.tasks.some((t) => t.issue)) {
   try {
     for (let page = 1; ; page++) {
       const batch = api("GET", `repos/${repo}/issues?state=all&per_page=100&page=${page}`);
-      for (const i of batch) if (!i.pull_request) issues.set(i.number, { state: i.state, url: i.html_url });
+      for (const i of batch) if (!i.pull_request) issues.set(i.number, { state: i.state, url: i.html_url, closedAt: i.closed_at });
       if (batch.length < 100) break;
     }
     source = `من ${shown} وحالة الـissues على GitHub`;
