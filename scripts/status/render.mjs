@@ -148,7 +148,7 @@ function donut(m) {
     (s) => `<li><span class="sw sw-${s}"></span>${icon(s)}${STATES[s]}<b>${m.count[s]}</b></li>`,
   ).join("");
   return `<figure class="card"><h3 class="chart-title">المهام حسب حالتها</h3>
-<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" role="img" aria-label="${m.total} مهمة: ${label}">
+<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="${m.total} مهمة: ${label}">
 <g transform="rotate(-90 60 60)" stroke-width="16">${arcs}</g>
 <text x="60" y="58" text-anchor="middle" font-size="26" font-weight="800">${m.count.done}</text>
 <text x="60" y="76" text-anchor="middle" font-size="11" class="sub">من ${m.total} منتهية</text></svg>
@@ -207,7 +207,7 @@ function burnUp(m, now) {
   });
   const last = dots.at(-1);
   const label = `الساعات المقدّرة المنجزة مع الوقت: ${m.timeline.map((p) => `${num(p.hours)} بعد ${p.id}`).join("، ")}، من ${num(total)}`;
-  return `${head}<svg class="burn" viewBox="0 0 540 230" role="img" aria-label="${esc(label)}">
+  return `${head}<svg class="burn" viewBox="0 0 540 230" width="540" height="230" role="img" aria-label="${esc(label)}">
 <g class="grid">${grid.join("")}<line x1="${X1}" y1="${Y0}" x2="${X0}" y2="${Y0}" class="base"/></g>
 <text class="axis" x="${X0 + 8}" y="${Y0 + 4}">0</text>
 <line x1="${X1}" y1="${Y1}" x2="${X0}" y2="${Y1}" class="total"/>
@@ -320,8 +320,10 @@ h2{font:700 clamp(1.5rem,2.8vw,2.2rem)/1.35 var(--display);margin-block-end:.5re
 .chart-title{font:700 1.15rem/1.4 var(--display);margin-block-end:.5rem}
 .intro{color:var(--muted);margin-block-end:1.5rem;max-inline-size:40rem}
 .charts{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:2rem;margin-block-start:1.5rem}
-.card{background:var(--paper);border-radius:16px;padding:1.25rem 1.5rem;box-shadow:0 4px 0 var(--line);min-inline-size:0}
-.donut-wrap{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:1.5rem;align-items:center}
+.card{background:var(--paper);border-radius:16px;padding:1.25rem 1.5rem;box-shadow:0 4px 0 var(--line);min-inline-size:0;display:flex;flex-direction:column}
+.card .empty{flex:1}
+.donut-wrap{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:1.5rem;align-items:center;flex:1}
+.donut{display:block;inline-size:100%;max-inline-size:10rem;block-size:auto;min-inline-size:0}
 .donut text{font-family:var(--display);fill:var(--ink)}
 .donut .sub{font-family:var(--body);fill:var(--muted)}
 .legend{list-style:none;display:grid;gap:.4rem}
@@ -330,7 +332,7 @@ h2{font:700 clamp(1.5rem,2.8vw,2.2rem)/1.35 var(--display);margin-block-end:.5re
 .legend b{margin-inline-start:auto;font:700 1.1rem var(--display);font-variant-numeric:tabular-nums}
 .sw{display:inline-block;inline-size:.9rem;block-size:.9rem;border-radius:4px;flex:none}
 .sw-done,.seg-done{background:var(--done)}.sw-progress,.seg-progress{background:var(--progress)}.sw-ready,.seg-ready{background:var(--ready)}.sw-blocked,.seg-blocked{background:var(--blocked)}.sw-waiting,.seg-waiting{background:var(--hatch)}
-.burn{inline-size:100%;block-size:auto}
+.burn{display:block;inline-size:100%;block-size:auto;min-inline-size:0}
 .burn .axis{font-family:var(--body);font-size:12px;fill:var(--muted)}
 .burn .val{font-family:var(--display);font-weight:700;font-size:13px;fill:var(--ink)}
 .burn .grid line{stroke:#e9edf5;stroke-width:1}.burn .grid .base{stroke:var(--line-strong)}
