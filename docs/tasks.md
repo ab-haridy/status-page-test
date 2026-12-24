@@ -4,12 +4,12 @@
 
 ## 1. الصفحات العامة
 
-- [ ] 1.1 رأس الموقع وتذييله
-  - who: agent · owns: app/layout.tsx, app/components/SiteHeader.tsx, app/components/SiteFooter.tsx, app/components/site.module.css · depends_on: — · estimate: 2h · actual: — · issue: —
+- [x] 1.1 رأس الموقع وتذييله
+  - who: agent · owns: app/layout.tsx, app/components/SiteHeader.tsx, app/components/SiteFooter.tsx, app/components/site.module.css · depends_on: — · estimate: 2h · actual: 0.75h · issue: —
   - about: كل صفحة تحتاج رأسًا فيه اسم المخبز وروابط الصفحات الثلاث، وتذييلًا فيه العنوان وساعات العمل.
   - done: الرأس والتذييل يظهران في كل الصفحات. التنقل يعمل بلوحة المفاتيح. العنوان وساعات العمل في التذييل. البوابة تمر.
-- [ ] 1.2 ملف بيانات المنتجات
-  - who: agent · owns: app/data/products.ts · depends_on: — · estimate: 1h · actual: — · issue: —
+- [x] 1.2 ملف بيانات المنتجات
+  - who: agent · owns: app/data/products.ts · depends_on: — · estimate: 1h · actual: 0.25h · issue: —
   - about: ملف واحد فيه كل المنتجات بأسمائها وأسعارها وصورها، تقرأ منه كل الصفحات، فيُعدَّل السعر في مكان واحد.
   - done: الملف فيه ستة منتجات مؤقتة بالحقول: الاسم، والسعر، والصورة، والوصف، وعلامة «الأكثر طلبًا». فحص الأنواع يمر.
 - [ ] 1.3 قائمة المنتجات
