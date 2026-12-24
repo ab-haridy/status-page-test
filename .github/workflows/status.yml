@@ -1,0 +1,64 @@
+# Optional: rebuilds the project status page (npm run status) after every merge
+# and every issue change, and publishes it on GitHub Pages.
+#
+# To turn it on: Settings → Pages → Source: "GitHub Actions".
+# Note: Pages for a private repository needs a paid GitHub plan, and the
+# published page is public. Without Pages, build the page locally instead.
+name: صفحة المتابعة
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: status-page
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: npm run status
+    runs-on: ubuntu-latest
+    outputs:
+      tasks: ${{ steps.tasks.outputs.found }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tasks
+        run: |
+          if [ -f docs/tasks.md ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=صفحة المتابعة::لا يوجد docs/tasks.md بعد، فلم تُبنَ الصفحة."
+          fi
+      - if: steps.tasks.outputs.found == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # The status page needs no npm packages: Node.js and the GitHub CLI are enough.
+      - if: steps.tasks.outputs.found == 'true'
+        run: node scripts/status/index.mjs --out _site/index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.tasks.outputs.found == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.tasks == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
